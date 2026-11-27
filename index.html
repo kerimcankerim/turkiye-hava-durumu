@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Türkiye Yüksek Çözünürlüklü 24 Saatlik Hava Durumu</title>
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            --card-bg: rgba(30, 41, 59, 0.75);
+            --card-border: rgba(255, 255, 255, 0.12);
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent: #38bdf8;
+            --accent-hover: #0284c7;
+            --danger: #f43f5e;
+            --success: #10b981;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background: var(--bg-gradient);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1100px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--card-border);
+            padding: 20px;
+            border-radius: 16px;
+        }
+
+        .brand h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            color: var(--accent);
+        }
+
+        .brand p {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+            flex: 1;
+            justify-content: flex-end;
+        }
+
+        .search-wrapper {
+            position: relative;
+            min-width: 240px;
+        }
+
+        input, select, button {
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid var(--card-border);
+            color: var(--text-primary);
+            padding: 10px 14px;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            outline: none;
+            transition: all 0.2s ease;
+        }
+
+        input:focus, select:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25);
+        }
+
+        button {
+            background: var(--accent);
+            color: #0f172a;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        button:hover {
+            background: var(--accent-hover);
+            color: #fff;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .status-bar {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            padding: 0 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .status-error {
+            color: var(--danger);
+        }
+
+        /* Anlık Durum Kartı */
+        .current-weather {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            padding: 25px;
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .location-title {
+            font-size: 1.8rem;
+            font-weight: 700;
+        }
+
+        .location-meta {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-top: 4px;
+        }
+
+        .current-temp-box {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            margin-top: 15px;
+        }
+
+        .temp-huge {
+            font-size: 4rem;
+            font-weight: 800;
+            line-height: 1;
+        }
+
+        .weather-desc {
+            font-size: 1.2rem;
+            font-weight: 500;
+            color: var(--accent);
+        }
+
+        .feels-like {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            margin-top: 4px;
+        }
+
+        .current-details {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            background: rgba(15, 23, 42, 0.5);
+            padding: 18px;
+            border-radius: 14px;
+            border: 1px solid var(--card-border);
+        }
+
+        .detail-item span {
+            display: block;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .detail-item strong {
+            font-size: 1.1rem;
+            color: var(--text-primary);
+        }
+
+        /* 24 Saatlik Izgara / Yatay Akış */
+        .hourly-section {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            padding: 25px;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 18px;
+        }
+
+        .section-header h2 {
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+
+        .hourly-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+            gap: 12px;
+        }
+
+        .hour-card {
+            background: rgba(15, 23, 42, 0.65);
+            border: 1px solid var(--card-border);
+            border-radius: 14px;
+            padding: 14px 10px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            transition: transform 0.2s ease, border-color 0.2s ease;
+        }
+
+        .hour-card:hover {
+            transform: translateY(-3px);
+            border-color: var(--accent);
+        }
+
+        .hour-card.active-hour {
+            border-color: var(--accent);
+            background: rgba(56, 189, 248, 0.15);
+        }
+
+        .hour-time {
+            font-weight: 700;
+            font-size: 0.95rem;
+            color: var(--accent);
+        }
+
+        .hour-icon {
+            font-size: 1.8rem;
+            margin: 2px 0;
+        }
+
+        .hour-temp {
+            font-size: 1.35rem;
+            font-weight: 700;
+        }
+
+        .hour-condition {
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+            min-height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .hour-metrics {
+            display: flex;
+            justify-content: space-around;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            padding-top: 8px;
+        }
+
+        footer {
+            text-align: center;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-top: 10px;
+            padding-bottom: 20px;
+        }
+
+        footer a {
+            color: var(--accent);
+            text-decoration: none;
+        }
+
+        @media (max-width: 768px) {
+            .current-weather {
+                grid-template-columns: 1fr;
+            }
+            .controls {
+                justify-content: stretch;
+            }
+            .controls > * {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <div class="brand">
+            <h1>TR Meteoroloji Pro (24 Saat)</h1>
+            <p>ECMWF / ICON / GFS Birleşik Yüksek Çözünürlüklü Model</p>
+        </div>
+
+        <div class="controls">
+            <!-- 81 İl ve 973 İlçe Arama / Seçim Sistemi -->
+            <input type="text" id="locationInput" list="trLocations" placeholder="İl veya İlçe yazın (Örn: Kadıköy, Çankaya)..." autocomplete="off">
+            <datalist id="trLocations"></datalist>
+
+            <button id="searchBtn" type="button">Sorgula</button>
+            <button id="gpsBtn" type="button" title="Bulunduğum Konumu Kullan">📍 Konumum</button>
+        </div>
+    </header>
+
+    <div class="status-bar">
+        <span id="statusText">Sistem hazır. Konum seçin veya GPS butonunu kullanın.</span>
+        <span id="modelInfo">Rakım Düzeltmeli (90m DEM)</span>
+    </div>
+
+    <!-- Anlık Durum -->
+    <section class="current-weather" id="currentSection" style="display: none;">
+        <div>
+            <div class="location-title" id="dispLocation">--</div>
+            <div class="location-meta" id="dispCoords">Enlem: -- | Boylam: -- | Rakım: -- m</div>
+            
+            <div class="current-temp-box">
+                <div class="temp-huge" id="dispTemp">--°</div>
+                <div>
+                    <div class="weather-desc" id="dispDesc">--</div>
+                    <div class="feels-like" id="dispFeels">Hissedilen: --°</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="current-details">
+            <div class="detail-item">
+                <span>Nem Oranı</span>
+                <strong id="dispHumidity">--%</strong>
+            </div>
+            <div class="detail-item">
+                <span>Rüzgar Hızı</span>
+                <strong id="dispWind">-- km/s</strong>
+            </div>
+            <div class="detail-item">
+                <span>Yağış İhtimali</span>
+                <strong id="dispPrecipProb">--%</strong>
+            </div>
+            <div class="detail-item">
+                <span>Basınç (Yüzey)</span>
+                <strong id="dispPressure">-- hPa</strong>
+            </div>
+        </div>
+    </section>
+
+    <!-- 24 Saatlik Detaylı Tahmin -->
+    <section class="hourly-section" id="hourlySection" style="display: none;">
+        <div class="section-header">
+            <h2>Önümüzdeki 24 Saatin Saatlik Tahmini</h2>
+            <span style="font-size: 0.85rem; color: var(--text-secondary);">Yerel Saat (TSİ)</span>
+        </div>
+        <div class="hourly-grid" id="hourlyGrid">
+            <!-- JS ile 24 adet saat kartı dinamik oluşturulacak -->
+        </div>
+    </section>
+
+    <footer>
+        Veri Sağlayıcı: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0) &bull; Coğrafi Kodlama: Open-Meteo Geocoding API &bull; Tamamen Telifsiz &amp; Açık Kaynak Mimari
+    </footer>
+</div>
+
+<script>
+    /**
+     * 1. TÜRKİYE 81 İL TEMEL KOORDİNAT VERİTABANI (Anında Çevrimdışı Eşleşme İçin)
+     * Ayrıca kullanıcı herhangi bir ilçe yazdığında Open-Meteo Türkiye Geocoding API
+     * otomatik olarak 973 ilçenin tamamını ve mahallelerini anında çözümler.
+     */
+    const TURKIYE_ILLERI = [
+        { name: "Adana", lat: 37.0000, lon: 35.3213 }, { name: "Adıyaman", lat: 37.7648, lon: 38.2786 },
+        { name: "Afyonkarahisar", lat: 38.7507, lon: 30.5567 }, { name: "Ağrı", lat: 39.7191, lon: 43.0503 },
+        { name: "Amasya", lat: 40.6499, lon: 35.8353 }, { name: "Ankara", lat: 39.9334, lon: 32.8597 },
+        { name: "Antalya", lat: 36.8969, lon: 30.7133 }, { name: "Artvin", lat: 41.1828, lon: 41.8183 },
+        { name: "Aydın", lat: 37.8560, lon: 27.8416 }, { name: "Balıkesir", lat: 39.6484, lon: 27.8826 },
+        { name: "Bilecik", lat: 40.1451, lon: 29.9799 }, { name: "Bingöl", lat: 38.8854, lon: 40.4966 },
+        { name: "Bitlis", lat: 38.4006, lon: 42.1095 }, { name: "Bolu", lat: 40.7392, lon: 31.6089 },
+        { name: "Burdur", lat: 37.7203, lon: 30.2908 }, { name: "Bursa", lat: 40.1885, lon: 29.0610 },
+        { name: "Çanakkale", lat: 40.1553, lon: 26.4142 }, { name: "Çankırı", lat: 40.6013, lon: 33.6134 },
+        { name: "Çorum", lat: 40.5506, lon: 34.9556 }, { name: "Denizli", lat: 37.7765, lon: 29.0864 },
+        { name: "Diyarbakır", lat: 37.9144, lon: 40.2306 }, { name: "Edirne", lat: 41.6818, lon: 26.5623 },
+        { name: "Elazığ", lat: 38.6810, lon: 39.2264 }, { name: "Erzincan", lat: 39.7500, lon: 39.5000 },
+        { name: "Erzurum", lat: 39.9000, lon: 41.2700 }, { name: "Eskişehir", lat: 39.7767, lon: 30.5206 },
+        { name: "Gaziantep", lat: 37.0662, lon: 37.3833 }, { name: "Giresun", lat: 40.9128, lon: 38.3895 },
+        { name: "Gümüşhane", lat: 40.4386, lon: 39.5086 }, { name: "Hakkari", lat: 37.5833, lon: 43.7333 },
+        { name: "Hatay", lat: 36.4018, lon: 36.3498 }, { name: "Isparta", lat: 37.7648, lon: 30.5566 },
+        { name: "Mersin", lat: 36.8000, lon: 34.6333 }, { name: "İstanbul", lat: 41.0082, lon: 28.9784 },
+        { name: "İzmir", lat: 38.4237, lon: 27.1428 }, { name: "Kars", lat: 40.6013, lon: 43.0975 },
+        { name: "Kastamonu", lat: 41.3887, lon: 33.7827 }, { name: "Kayseri", lat: 38.7312, lon: 35.4787 },
+        { name: "Kırklareli", lat: 41.7333, lon: 27.2167 }, { name: "Kırşehir", lat: 39.1425, lon: 34.1709 },
+        { name: "Kocaeli", lat: 40.8533, lon: 29.8815 }, { name: "Konya", lat: 37.8667, lon: 32.4833 },
+        { name: "Kütahya", lat: 39.4167, lon: 29.9833 }, { name: "Malatya", lat: 38.3552, lon: 38.3095 },
+        { name: "Manisa", lat: 38.6191, lon: 27.4289 }, { name: "Kahramanmaraş", lat: 37.5858, lon: 36.9371 },
+        { name: "Mardin", lat: 37.3212, lon: 40.7245 }, { name: "Muğla", lat: 37.2153, lon: 28.3636 },
+        { name: "Muş", lat: 38.9462, lon: 41.7539 }, { name: "Nevşehir", lat: 38.6939, lon: 34.6857 },
+        { name: "Niğde", lat: 37.9667, lon: 34.6833 }, { name: "Ordu", lat: 40.9839, lon: 37.8764 },
+        { name: "Rize", lat: 41.0201, lon: 40.5234 }, { name: "Sakarya", lat: 40.7569, lon: 30.3783 },
+        { name: "Samsun", lat: 41.2928, lon: 36.3313 }, { name: "Siirt", lat: 37.9333, lon: 41.9500 },
+        { name: "Sinop", lat: 42.0231, lon: 35.1531 }, { name: "Sivas", lat: 39.7477, lon: 37.0179 },
+        { name: "Tekirdağ", lat: 40.9833, lon: 27.5167 }, { name: "Tokat", lat: 40.3167, lon: 36.5500 },
+        { name: "Trabzon", lat: 41.0015, lon: 39.7178 }, { name: "Tunceli", lat: 39.1079, lon: 39.5401 },
+        { name: "Şanlıurfa", lat: 37.1591, lon: 38.7969 }, { name: "Uşak", lat: 38.6823, lon: 29.4082 },
+        { name: "Van", lat: 38.4891, lon: 43.4089 }, { name: "Yozgat", lat: 39.8181, lon: 34.8147 },
+        { name: "Zonguldak", lat: 41.4564, lon: 31.7987 }, { name: "Aksaray", lat: 38.3687, lon: 34.0370 },
+        { name: "Bayburt", lat: 40.2552, lon: 40.2249 }, { name: "Karaman", lat: 37.1759, lon: 33.2287 },
+        { name: "Kırıkkale", lat: 39.8468, lon: 33.5153 }, { name: "Batman", lat: 37.8812, lon: 41.1351 },
+        { name: "Şırnak", lat: 37.5164, lon: 42.4611 }, { name: "Bartın", lat: 41.6344, lon: 32.3375 },
+        { name: "Ardahan", lat: 41.1105, lon: 42.7022 }, { name: "Iğdır", lat: 39.9167, lon: 44.0333 },
+        { name: "Yalova", lat: 40.6500, lon: 29.2667 }, { name: "Karabük", lat: 41.2061, lon: 32.6204 },
+        { name: "Kilis", lat: 36.7184, lon: 37.1212 }, { name: "Osmaniye", lat: 37.0742, lon: 36.2478 },
+        { name: "Düzce", lat: 40.8438, lon: 31.1565 }
+    ];
+
+    // WMO (Dünya Meteoroloji Örgütü) Standart Hava Kodları Türkçe Sözlüğü
+    const WMO_CODES = {
+        0: { text: "Açık Gökyüzü", icon: "☀️" },
+        1: { text: "Çoğunlukla Açık", icon: "🌤️" },
+        2: { text: "Parçalı Bulutlu", icon: "⛅" },
+        3: { text: "Kapalı / Çok Bulutlu", icon: "☁️" },
+        45: { text: "Sisli", icon: "🌫️" },
+        48: { text: "Kırağılı Sis", icon: "🌫️" },
+        51: { text: "Hafif Çiseleme", icon: "🌦️" },
+        53: { text: "Orta Çiseleme", icon: "🌦️" },
+        55: { text: "Yoğun Çiseleme", icon: "🌧️" },
+        61: { text: "Hafif Yağmur", icon: "🌦️" },
+        63: { text: "Orta Şiddetli Yağmur", icon: "🌧️" },
+        65: { text: "Şiddetli Yağmur", icon: "⛈️" },
+        66: { text: "Hafif Dondurucu Yağmur", icon: "🌨️" },
+        67: { text: "Şiddetli Dondurucu Yağmur", icon: "🌨️" },
+        71: { text: "Hafif Kar Yağışı", icon: "🌨️" },
+        73: { text: "Orta Şiddetli Kar", icon: "❄️" },
+        75: { text: "Yoğun Kar Yağışı", icon: "❄️" },
+        77: { text: "Kar Taneleri", icon: "❄️" },
+        80: { text: "Hafif Sağanak Yağış", icon: "🌦️" },
+        81: { text: "Orta Sağanak Yağış", icon: "🌧️" },
+        82: { text: "Şiddetli Sağanak Yağış", icon: "⛈️" },
+        85: { text: "Hafif Kar Sağanağı", icon: "🌨️" },
+        86: { text: "Yoğun Kar Sağanağı", icon: "❄️" },
+        95: { text: "Gök Gürültülü Fırtına", icon: "⛈️" },
+        96: { text: "Hafif Dolu ve Fırtına", icon: "⛈️" },
+        99: { text: "Şiddetli Dolu ve Fırtına", icon: "⛈️" }
+    };
+
+    // DOM Element Seçicileri
+    const locationInput = document.getElementById("locationInput");
+    const trLocationsList = document.getElementById("trLocations");
+    const searchBtn = document.getElementById("searchBtn");
+    const gpsBtn = document.getElementById("gpsBtn");
+    const statusText = document.getElementById("statusText");
+    const currentSection = document.getElementById("currentSection");
+    const hourlySection = document.getElementById("hourlySection");
+    const hourlyGrid = document.getElementById("hourlyGrid");
+
+    // Başlangıçta 81 ili Datalist içine doldur
+    function initCityList() {
+        TURKIYE_ILLERI.forEach(il => {
+            const opt = document.createElement("option");
+            opt.value = il.name;
+            trLocationsList.appendChild(opt);
+        });
+    }
+
+    // Durum mesajı güncelleme yardımcısı
+    function setStatus(msg, isError = false) {
+        statusText.textContent = msg;
+        statusText.className = isError ? "status-error" : "";
+    }
+
+    // Kullanıcı yazarken Türkiye'deki tüm ilçeleri dinamik olarak öner (Debounce ile)
+    let searchTimeout = null;
+    locationInput.addEventListener("input", () => {
+        clearTimeout(searchTimeout);
+        const query = locationInput.value.trim();
+        if (query.length < 2) return;
+
+        searchTimeout = setTimeout(async () => {
+            try {
+                const geoUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=10&language=tr&format=json&countryCode=TR`;
+                const res = await fetch(geoUrl);
+                const data = await res.json();
+
+                if (data.results && data.results.length > 0) {
+                    trLocationsList.innerHTML = "";
+                    data.results.forEach(place => {
+                        const opt = document.createElement("option");
+                        const admin1 = place.admin1 ? `, ${place.admin1}` : "";
+                        opt.value = `${place.name}${admin1}`;
+                        trLocationsList.appendChild(opt);
+                    });
+                }
+            } catch (err) {
+                console.warn("Otomatik tamamlama hatası:", err);
+            }
+        }, 300);
+    });
+
+    // Girilen il/ilçe adından koordinat bulma ve hava durumunu getirme
+    async function handleLocationSearch() {
+        const rawQuery = locationInput.value.trim();
+        if (!rawQuery) {
+            setStatus("Lütfen bir il veya ilçe adı girin.", true);
+            return;
+        }
+
+        setStatus(`"${rawQuery}" için koordinatlar ve yüksek çözünürlüklü tahmin alınıyor...`);
+
+        // Önce yerel 81 il listesinde tam eşleşme var mı kontrol et
+        const localMatch = TURKIYE_ILLERI.find(
+            il => il.name.toLocaleLowerCase("tr-TR") === rawQuery.toLocaleLowerCase("tr-TR")
+        );
+
+        if (localMatch) {
+            await fetchWeatherData(localMatch.lat, localMatch.lon, `${localMatch.name}, Türkiye`);
+            return;
+        }
+
+        // İlçe veya mahalle araması için Open-Meteo Türkiye Geocoding API kullan
+        const cleanName = rawQuery.split(",")[0].trim();
+        try {
+            const geoUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(cleanName)}&count=5&language=tr&format=json&countryCode=TR`;
+            const geoRes = await fetch(geoUrl);
+            const geoData = await geoRes.json();
+
+            if (!geoData.results || geoData.results.length === 0) {
+                setStatus(`"${rawQuery}" konumuna ait Türkiye içi kayıt bulunamadı.`, true);
+                return;
+            }
+
+            const bestMatch = geoData.results[0];
+            const displayTitle = bestMatch.admin1 && bestMatch.admin1 !== bestMatch.name
+                ? `${bestMatch.name}, ${bestMatch.admin1}`
+                : `${bestMatch.name}, Türkiye`;
+
+            await fetchWeatherData(bestMatch.latitude, bestMatch.longitude, displayTitle);
+        } catch (error) {
+            setStatus("Konum servisine bağlanırken bir ağ hatası oluştu.", true);
+        }
+    }
+
+    // GPS ile tarayıcıdan anlık konum alma
+    function handleGPSLocation() {
+        if (!navigator.geolocation) {
+            setStatus("Tarayıcınız GPS konum servisini desteklemiyor.", true);
+            return;
+        }
+
+        setStatus("GPS uydularından konumunuz alınıyor, lütfen izin verin...");
+        gpsBtn.disabled = true;
+
+        navigator.geolocation.getCurrentPosition(
+            async (position) => {
+                const { latitude, longitude } = position.coords;
+                gpsBtn.disabled = false;
+                await fetchWeatherData(latitude, longitude, "Bulunduğunuz Konum (GPS)");
+            },
+            (error) => {
+                gpsBtn.disabled = false;
+                let msg = "Konum alınamadı.";
+                if (error.code === 1) msg = "Konum izni reddedildi. Tarayıcı ayarlarından izin verin.";
+                if (error.code === 2) msg = "Konum bilgisi şu an kullanılamıyor.";
+                if (error.code === 3) msg = "Konum alma isteği zaman aşımına uğradı.";
+                setStatus(msg, true);
+            },
+            { enableHighAccuracy: true, timeout: 10000 }
+        );
+    }
+
+    // Open-Meteo API üzerinden 24 saatlik saat başı verileri çekme
+    async function fetchWeatherData(lat, lon, locationLabel) {
+        try {
+            // forecast_hours=24 parametresi tam olarak şu andan itibaren gelecek 24 saati getirir
+            const apiUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,surface_pressure,wind_speed_10m&hourly=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation_probability,weather_code,wind_speed_10m&timezone=Europe%2FIstanbul&forecast_hours=24`;
+
+            const response = await fetch(apiUrl);
+            if (!response.ok) throw new Error("API yanıt vermedi.");
+            const data = await response.json();
+
+            renderWeatherUI(data, locationLabel);
+            setStatus(`Veriler başarıyla güncellendi (${new Date().toLocaleTimeString("tr-TR", { hour: '2-digit', minute: '2-digit' })}).`);
+        } catch (err) {
+            setStatus("Meteoroloji verileri çekilirken hata oluştu: " + err.message, true);
+        }
+    }
+
+    // Ekrana verileri basma fonksiyonu
+    function renderWeatherUI(data, locationLabel) {
+        const current = data.current;
+        const hourly = data.hourly;
+        const wmoCurrent = WMO_CODES[current.weather_code] || { text: "Bilinmiyor", icon: "🌡️" };
+
+        // Üst özet kartını doldur
+        document.getElementById("dispLocation").textContent = locationLabel;
+        document.getElementById("dispCoords").textContent = 
+            `Enlem: ${data.latitude.toFixed(4)}° | Boylam: ${data.longitude.toFixed(4)}° | Rakım: ${data.elevation} m`;
+        document.getElementById("dispTemp").textContent = `${Math.round(current.temperature_2m)}°`;
+        document.getElementById("dispDesc").textContent = `${wmoCurrent.icon} ${wmoCurrent.text}`;
+        document.getElementById("dispFeels").textContent = `Hissedilen: ${Math.round(current.apparent_temperature)}°C`;
+        
+        document.getElementById("dispHumidity").textContent = `%${current.relative_humidity_2m}`;
+        document.getElementById("dispWind").textContent = `${Math.round(current.wind_speed_10m)} km/s`;
+        document.getElementById("dispPrecipProb").textContent = `%${hourly.precipitation_probability[0] ?? 0}`;
+        document.getElementById("dispPressure").textContent = `${Math.round(current.surface_pressure)} hPa`;
+
+        currentSection.style.display = "grid";
+
+        // 24 saatlik kartları temizle ve yeniden üret
+        hourlyGrid.innerHTML = "";
+        const count = Math.min(24, hourly.time.length);
+
+        for (let i = 0; i < count; i++) {
+            const isoTime = hourly.time[i];
+            const dateObj = new Date(isoTime);
+            const hourStr = dateObj.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+            
+            const temp = Math.round(hourly.temperature_2m[i]);
+            const feels = Math.round(hourly.apparent_temperature[i]);
+            const prob = hourly.precipitation_probability[i];
+            const wind = Math.round(hourly.wind_speed_10m[i]);
+            const code = hourly.weather_code[i];
+            const wmo = WMO_CODES[code] || { text: "Değişken", icon: "🌤️" };
+
+            const card = document.createElement("div");
+            card.className = i === 0 ? "hour-card active-hour" : "hour-card";
+            card.innerHTML = `
+                <div class="hour-time">${i === 0 ? "Şimdi (" + hourStr + ")" : hourStr}</div>
+                <div class="hour-icon">${wmo.icon}</div>
+                <div class="hour-temp">${temp}°C</div>
+                <div class="hour-condition">${wmo.text}</div>
+                <div class="hour-metrics" title="Yağış İhtimali / Rüzgar / Hissedilen">
+                    <span>💧 %${prob}</span>
+                    <span>💨 ${wind}</span>
+                    <span>🌡️ ${feels}°</span>
+                </div>
+            `;
+            hourlyGrid.appendChild(card);
+        }
+
+        hourlySection.style.display = "block";
+    }
+
+    // Olay Dinleyicileri
+    searchBtn.addEventListener("click", handleLocationSearch);
+    locationInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") handleLocationSearch();
+    });
+    gpsBtn.addEventListener("click", handleGPSLocation);
+
+    // Uygulama Başlatma (Varsayılan olarak İstanbul veya GPS açılışta yüklenir)
+    document.addEventListener("DOMContentLoaded", () => {
+        initCityList();
+        fetchWeatherData(41.0082, 28.9784, "İstanbul, Türkiye");
+    });
+</script>
+
+</body>
+</html>
